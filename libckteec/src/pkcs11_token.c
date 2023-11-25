@@ -232,16 +232,16 @@ CK_RV ck_token_get_info(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 	       sizeof(info->serialNumber));
 
 	info->flags = ta_info->flags;
-	info->ulMaxSessionCount = ta_info->max_session_count;
-	info->ulSessionCount = ta_info->session_count;
-	info->ulMaxRwSessionCount = ta_info->max_rw_session_count;
-	info->ulRwSessionCount = ta_info->rw_session_count;
-	info->ulMaxPinLen = ta_info->max_pin_len;
-	info->ulMinPinLen = ta_info->min_pin_len;
-	info->ulTotalPublicMemory = ta_info->total_public_memory;
-	info->ulFreePublicMemory = ta_info->free_public_memory;
-	info->ulTotalPrivateMemory = ta_info->total_private_memory;
-	info->ulFreePrivateMemory = ta_info->free_private_memory;
+	info->ulMaxSessionCount = TO_CK_ULONG(ta_info->max_session_count);
+	info->ulSessionCount = TO_CK_ULONG(ta_info->session_count);
+	info->ulMaxRwSessionCount = TO_CK_ULONG(ta_info->max_rw_session_count);
+	info->ulRwSessionCount = TO_CK_ULONG(ta_info->rw_session_count);
+	info->ulMaxPinLen = TO_CK_ULONG(ta_info->max_pin_len);
+	info->ulMinPinLen = TO_CK_ULONG(ta_info->min_pin_len);
+	info->ulTotalPublicMemory = TO_CK_ULONG(ta_info->total_public_memory);
+	info->ulFreePublicMemory = TO_CK_ULONG(ta_info->free_public_memory);
+	info->ulTotalPrivateMemory = TO_CK_ULONG(ta_info->total_private_memory);
+	info->ulFreePrivateMemory = TO_CK_ULONG(ta_info->free_private_memory);
 
 	COMPILE_TIME_ASSERT(sizeof(info->hardwareVersion) ==
 			    sizeof(ta_info->hardware_version));
