@@ -26,4 +26,6 @@ void ckteec_assert_expected_rv(const char *function, CK_RV rv,
 #define ASSERT_CK_RV(_rv, ...)		(void)0
 #endif /*DEBUG*/
 
+#define TO_CK_ULONG(x) (x == UINT32_C(0xFFFFFFFF) ? (~0UL) : x)
+
 #endif /*LIBCKTEEC_CK_HELPERS_H*/
