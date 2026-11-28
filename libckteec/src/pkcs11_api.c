@@ -188,10 +188,126 @@ static const CK_FUNCTION_LIST_3_0 libckteec_function_list_3_0 = {
 	.C_MessageVerifyFinal = C_MessageVerifyFinal,
 };
 
+static const CK_FUNCTION_LIST_3_2 libckteec_function_list_3_2 = {
+	.version = {
+		.major = 3,
+		.minor = 2,
+	},
+	.C_Initialize = C_Initialize,
+	.C_Finalize = C_Finalize,
+	.C_GetInfo = C_GetInfo,
+	.C_GetFunctionList = C_GetFunctionList,
+	.C_GetSlotList = C_GetSlotList,
+	.C_GetSlotInfo = C_GetSlotInfo,
+	.C_GetTokenInfo = C_GetTokenInfo,
+	.C_GetMechanismList = C_GetMechanismList,
+	.C_GetMechanismInfo = C_GetMechanismInfo,
+	.C_InitToken = C_InitToken,
+	.C_InitPIN = C_InitPIN,
+	.C_SetPIN = C_SetPIN,
+	.C_OpenSession = C_OpenSession,
+	.C_CloseSession = C_CloseSession,
+	.C_CloseAllSessions = C_CloseAllSessions,
+	.C_GetSessionInfo = C_GetSessionInfo,
+	.C_GetOperationState = C_GetOperationState,
+	.C_SetOperationState = C_SetOperationState,
+	.C_Login = C_Login,
+	.C_Logout = C_Logout,
+	.C_CreateObject = C_CreateObject,
+	.C_CopyObject = C_CopyObject,
+	.C_DestroyObject = C_DestroyObject,
+	.C_GetObjectSize = C_GetObjectSize,
+	.C_GetAttributeValue = C_GetAttributeValue,
+	.C_SetAttributeValue = C_SetAttributeValue,
+	.C_FindObjectsInit = C_FindObjectsInit,
+	.C_FindObjects = C_FindObjects,
+	.C_FindObjectsFinal = C_FindObjectsFinal,
+	.C_EncryptInit = C_EncryptInit,
+	.C_Encrypt = C_Encrypt,
+	.C_EncryptUpdate = C_EncryptUpdate,
+	.C_EncryptFinal = C_EncryptFinal,
+	.C_DecryptInit = C_DecryptInit,
+	.C_Decrypt = C_Decrypt,
+	.C_DecryptUpdate = C_DecryptUpdate,
+	.C_DecryptFinal = C_DecryptFinal,
+	.C_DigestInit = C_DigestInit,
+	.C_Digest = C_Digest,
+	.C_DigestUpdate = C_DigestUpdate,
+	.C_DigestKey = C_DigestKey,
+	.C_DigestFinal = C_DigestFinal,
+	.C_SignInit = C_SignInit,
+	.C_Sign = C_Sign,
+	.C_SignUpdate = C_SignUpdate,
+	.C_SignFinal = C_SignFinal,
+	.C_SignRecoverInit = C_SignRecoverInit,
+	.C_SignRecover = C_SignRecover,
+	.C_VerifyInit = C_VerifyInit,
+	.C_Verify = C_Verify,
+	.C_VerifyUpdate = C_VerifyUpdate,
+	.C_VerifyFinal = C_VerifyFinal,
+	.C_VerifyRecoverInit = C_VerifyRecoverInit,
+	.C_VerifyRecover = C_VerifyRecover,
+	.C_DigestEncryptUpdate = C_DigestEncryptUpdate,
+	.C_DecryptDigestUpdate = C_DecryptDigestUpdate,
+	.C_SignEncryptUpdate = C_SignEncryptUpdate,
+	.C_DecryptVerifyUpdate = C_DecryptVerifyUpdate,
+	.C_GenerateKey = C_GenerateKey,
+	.C_GenerateKeyPair = C_GenerateKeyPair,
+	.C_WrapKey = C_WrapKey,
+	.C_UnwrapKey = C_UnwrapKey,
+	.C_DeriveKey = C_DeriveKey,
+	.C_SeedRandom = C_SeedRandom,
+	.C_GenerateRandom = C_GenerateRandom,
+	.C_GetFunctionStatus = C_GetFunctionStatus,
+	.C_CancelFunction = C_CancelFunction,
+	.C_WaitForSlotEvent = C_WaitForSlotEvent,
+	.C_GetInterfaceList = C_GetInterfaceList,
+	.C_GetInterface = C_GetInterface,
+	.C_LoginUser = C_LoginUser,
+	.C_SessionCancel = C_SessionCancel,
+	.C_MessageEncryptInit = C_MessageEncryptInit,
+	.C_EncryptMessage = C_EncryptMessage,
+	.C_EncryptMessageBegin = C_EncryptMessageBegin,
+	.C_EncryptMessageNext = C_EncryptMessageNext,
+	.C_MessageEncryptFinal = C_MessageEncryptFinal,
+	.C_MessageDecryptInit = C_MessageDecryptInit,
+	.C_DecryptMessage = C_DecryptMessage,
+	.C_DecryptMessageBegin = C_DecryptMessageBegin,
+	.C_DecryptMessageNext = C_DecryptMessageNext,
+	.C_MessageDecryptFinal = C_MessageDecryptFinal,
+	.C_MessageSignInit = C_MessageSignInit,
+	.C_SignMessage = C_SignMessage,
+	.C_SignMessageBegin = C_SignMessageBegin,
+	.C_SignMessageNext = C_SignMessageNext,
+	.C_MessageSignFinal = C_MessageSignFinal,
+	.C_MessageVerifyInit = C_MessageVerifyInit,
+	.C_VerifyMessage = C_VerifyMessage,
+	.C_VerifyMessageBegin = C_VerifyMessageBegin,
+	.C_VerifyMessageNext = C_VerifyMessageNext,
+	.C_MessageVerifyFinal = C_MessageVerifyFinal,
+	.C_EncapsulateKey = C_EncapsulateKey,
+	.C_DecapsulateKey = C_DecapsulateKey,
+	.C_VerifySignatureInit = C_VerifySignatureInit,
+	.C_VerifySignature = C_VerifySignature,
+	.C_VerifySignatureUpdate = C_VerifySignatureUpdate,
+	.C_VerifySignatureFinal = C_VerifySignatureFinal,
+	.C_GetSessionValidationFlags = C_GetSessionValidationFlags,
+	.C_AsyncComplete = C_AsyncComplete,
+	.C_AsyncGetID = C_AsyncGetID,
+	.C_AsyncJoin = C_AsyncJoin,
+	.C_WrapKeyAuthenticated = C_WrapKeyAuthenticated,
+	.C_UnwrapKeyAuthenticated = C_UnwrapKeyAuthenticated,
+};
+
 static CK_UTF8CHAR interface_name[] = "PKCS 11";
 
 /* Most recent version first, it is the default interface */
 static CK_INTERFACE libckteec_interfaces[] = {
+	{
+		.pInterfaceName = interface_name,
+		.pFunctionList = (CK_VOID_PTR)&libckteec_function_list_3_2,
+		.flags = 0,
+	},
 	{
 		.pInterfaceName = interface_name,
 		.pFunctionList = (CK_VOID_PTR)&libckteec_function_list_3_0,
@@ -1985,6 +2101,208 @@ CK_RV C_VerifyMessageNext(CK_SESSION_HANDLE hSession, CK_VOID_PTR pParameter,
 CK_RV C_MessageVerifyFinal(CK_SESSION_HANDLE hSession)
 {
 	(void)hSession;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+/*
+ * PKCS#11 v3.2 functions that the PKCS#11 TA does not support yet
+ */
+CK_RV C_EncapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
+		       CK_OBJECT_HANDLE hPublicKey, CK_ATTRIBUTE_PTR pTemplate,
+		       CK_ULONG ulAttributeCount, CK_BYTE_PTR pCiphertext,
+		       CK_ULONG_PTR pulCiphertextLen,
+		       CK_OBJECT_HANDLE_PTR phKey)
+{
+	(void)hSession;
+	(void)pMechanism;
+	(void)hPublicKey;
+	(void)pTemplate;
+	(void)ulAttributeCount;
+	(void)pCiphertext;
+	(void)pulCiphertextLen;
+	(void)phKey;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_DecapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
+		       CK_OBJECT_HANDLE hPrivateKey, CK_ATTRIBUTE_PTR pTemplate,
+		       CK_ULONG ulAttributeCount, CK_BYTE_PTR pCiphertext,
+		       CK_ULONG ulCiphertextLen, CK_OBJECT_HANDLE_PTR phKey)
+{
+	(void)hSession;
+	(void)pMechanism;
+	(void)hPrivateKey;
+	(void)pTemplate;
+	(void)ulAttributeCount;
+	(void)pCiphertext;
+	(void)ulCiphertextLen;
+	(void)phKey;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_VerifySignatureInit(CK_SESSION_HANDLE hSession,
+			    CK_MECHANISM_PTR pMechanism, CK_OBJECT_HANDLE hKey,
+			    CK_BYTE_PTR pSignature, CK_ULONG ulSignatureLen)
+{
+	(void)hSession;
+	(void)pMechanism;
+	(void)hKey;
+	(void)pSignature;
+	(void)ulSignatureLen;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_VerifySignature(CK_SESSION_HANDLE hSession, CK_BYTE_PTR pData,
+			CK_ULONG ulDataLen)
+{
+	(void)hSession;
+	(void)pData;
+	(void)ulDataLen;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_VerifySignatureUpdate(CK_SESSION_HANDLE hSession, CK_BYTE_PTR pPart,
+			      CK_ULONG ulPartLen)
+{
+	(void)hSession;
+	(void)pPart;
+	(void)ulPartLen;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_VerifySignatureFinal(CK_SESSION_HANDLE hSession)
+{
+	(void)hSession;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_GetSessionValidationFlags(CK_SESSION_HANDLE hSession,
+				  CK_SESSION_VALIDATION_FLAGS_TYPE type,
+				  CK_FLAGS_PTR pFlags)
+{
+	(void)hSession;
+	(void)type;
+	(void)pFlags;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_AsyncComplete(CK_SESSION_HANDLE hSession, CK_UTF8CHAR_PTR pFunctionName,
+		      CK_ASYNC_DATA_PTR pResult)
+{
+	(void)hSession;
+	(void)pFunctionName;
+	(void)pResult;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_AsyncGetID(CK_SESSION_HANDLE hSession, CK_UTF8CHAR_PTR pFunctionName,
+		   CK_ULONG_PTR pulID)
+{
+	(void)hSession;
+	(void)pFunctionName;
+	(void)pulID;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_AsyncJoin(CK_SESSION_HANDLE hSession, CK_UTF8CHAR_PTR pFunctionName,
+		  CK_ULONG ulID, CK_BYTE_PTR pData, CK_ULONG ulData)
+{
+	(void)hSession;
+	(void)pFunctionName;
+	(void)ulID;
+	(void)pData;
+	(void)ulData;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_WrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+			     CK_MECHANISM_PTR pMechanism,
+			     CK_OBJECT_HANDLE hWrappingKey,
+			     CK_OBJECT_HANDLE hKey, CK_BYTE_PTR pAssociatedData,
+			     CK_ULONG ulAssociatedDataLen,
+			     CK_BYTE_PTR pWrappedKey,
+			     CK_ULONG_PTR pulWrappedKeyLen)
+{
+	(void)hSession;
+	(void)pMechanism;
+	(void)hWrappingKey;
+	(void)hKey;
+	(void)pAssociatedData;
+	(void)ulAssociatedDataLen;
+	(void)pWrappedKey;
+	(void)pulWrappedKeyLen;
+
+	if (!lib_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return CKR_FUNCTION_NOT_SUPPORTED;
+}
+
+CK_RV C_UnwrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+			       CK_MECHANISM_PTR pMechanism,
+			       CK_OBJECT_HANDLE hUnwrappingKey,
+			       CK_BYTE_PTR pWrappedKey,
+			       CK_ULONG ulWrappedKeyLen,
+			       CK_ATTRIBUTE_PTR pTemplate,
+			       CK_ULONG ulAttributeCount,
+			       CK_BYTE_PTR pAssociatedData,
+			       CK_ULONG ulAssociatedDataLen,
+			       CK_OBJECT_HANDLE_PTR phKey)
+{
+	(void)hSession;
+	(void)pMechanism;
+	(void)hUnwrappingKey;
+	(void)pWrappedKey;
+	(void)ulWrappedKeyLen;
+	(void)pTemplate;
+	(void)ulAttributeCount;
+	(void)pAssociatedData;
+	(void)ulAssociatedDataLen;
+	(void)phKey;
 
 	if (!lib_initiated())
 		return CKR_CRYPTOKI_NOT_INITIALIZED;

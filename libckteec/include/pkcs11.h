@@ -41,6 +41,7 @@ typedef CK_BYTE CK_BBOOL;
 #define CK_FALSE		0
 
 typedef CK_ULONG CK_FLAGS;
+typedef CK_FLAGS *CK_FLAGS_PTR;
 
 #define CK_UNAVAILABLE_INFORMATION	(~0UL)
 #define CK_EFFECTIVELY_INFINITE		0UL
@@ -679,6 +680,9 @@ typedef CK_ULONG CK_RV;
 #define CKR_FUNCTION_REJECTED			0x0200
 #define CKR_TOKEN_RESOURCE_EXCEEDED		0x0201
 #define CKR_OPERATION_CANCEL_FAILED		0x0202
+#define CKR_KEY_EXHAUSTED			0x0203
+#define CKR_PENDING				0x0204
+#define CKR_SESSION_ASYNC_NOT_SUPPORTED		0x0205
 
 /*
  * PKCS#11 API functions
@@ -829,6 +833,27 @@ struct CK_INTERFACE {
 typedef struct CK_FUNCTION_LIST_3_0 CK_FUNCTION_LIST_3_0;
 typedef struct CK_FUNCTION_LIST_3_0 *CK_FUNCTION_LIST_3_0_PTR;
 typedef struct CK_FUNCTION_LIST_3_0 **CK_FUNCTION_LIST_3_0_PTR_PTR;
+
+/* PKCS#11 v3.2 */
+typedef CK_ULONG CK_SESSION_VALIDATION_FLAGS_TYPE;
+
+/* Session validation flags types for C_GetSessionValidationFlags() */
+#define CKS_LAST_VALIDATION_OK		0x0001
+
+typedef struct CK_ASYNC_DATA CK_ASYNC_DATA;
+typedef struct CK_ASYNC_DATA *CK_ASYNC_DATA_PTR;
+
+struct CK_ASYNC_DATA {
+	CK_ULONG		ulVersion;
+	CK_BYTE_PTR		pValue;
+	CK_ULONG		ulValue;
+	CK_OBJECT_HANDLE	hObject;
+	CK_OBJECT_HANDLE	hAdditionalObject;
+};
+
+typedef struct CK_FUNCTION_LIST_3_2 CK_FUNCTION_LIST_3_2;
+typedef struct CK_FUNCTION_LIST_3_2 *CK_FUNCTION_LIST_3_2_PTR;
+typedef struct CK_FUNCTION_LIST_3_2 **CK_FUNCTION_LIST_3_2_PTR_PTR;
 
 /* Argument for C_GetFunctionList */
 typedef struct CK_FUNCTION_LIST CK_FUNCTION_LIST;
@@ -1150,6 +1175,68 @@ struct CK_FUNCTION_LIST {
 
 struct CK_FUNCTION_LIST_3_0 {
 	CK_FUNCTION_LIST_3_0_ENTRIES
+};
+
+/* PKCS#11 v3.2 function list, see C_GetInterface() */
+struct CK_FUNCTION_LIST_3_2 {
+	CK_FUNCTION_LIST_3_0_ENTRIES
+	CK_RV (*C_EncapsulateKey)(CK_SESSION_HANDLE hSession,
+				  CK_MECHANISM_PTR pMechanism,
+				  CK_OBJECT_HANDLE hPublicKey,
+				  CK_ATTRIBUTE_PTR pTemplate,
+				  CK_ULONG ulAttributeCount,
+				  CK_BYTE_PTR pCiphertext,
+				  CK_ULONG_PTR pulCiphertextLen,
+				  CK_OBJECT_HANDLE_PTR phKey);
+	CK_RV (*C_DecapsulateKey)(CK_SESSION_HANDLE hSession,
+				  CK_MECHANISM_PTR pMechanism,
+				  CK_OBJECT_HANDLE hPrivateKey,
+				  CK_ATTRIBUTE_PTR pTemplate,
+				  CK_ULONG ulAttributeCount,
+				  CK_BYTE_PTR pCiphertext,
+				  CK_ULONG ulCiphertextLen,
+				  CK_OBJECT_HANDLE_PTR phKey);
+	CK_RV (*C_VerifySignatureInit)(CK_SESSION_HANDLE hSession,
+				       CK_MECHANISM_PTR pMechanism,
+				       CK_OBJECT_HANDLE hKey,
+				       CK_BYTE_PTR pSignature,
+				       CK_ULONG ulSignatureLen);
+	CK_RV (*C_VerifySignature)(CK_SESSION_HANDLE hSession,
+				   CK_BYTE_PTR pData, CK_ULONG ulDataLen);
+	CK_RV (*C_VerifySignatureUpdate)(CK_SESSION_HANDLE hSession,
+					 CK_BYTE_PTR pPart,
+					 CK_ULONG ulPartLen);
+	CK_RV (*C_VerifySignatureFinal)(CK_SESSION_HANDLE hSession);
+	CK_RV (*C_GetSessionValidationFlags)(CK_SESSION_HANDLE hSession,
+					     CK_SESSION_VALIDATION_FLAGS_TYPE type,
+					     CK_FLAGS_PTR pFlags);
+	CK_RV (*C_AsyncComplete)(CK_SESSION_HANDLE hSession,
+				 CK_UTF8CHAR_PTR pFunctionName,
+				 CK_ASYNC_DATA_PTR pResult);
+	CK_RV (*C_AsyncGetID)(CK_SESSION_HANDLE hSession,
+			      CK_UTF8CHAR_PTR pFunctionName,
+			      CK_ULONG_PTR pulID);
+	CK_RV (*C_AsyncJoin)(CK_SESSION_HANDLE hSession,
+			     CK_UTF8CHAR_PTR pFunctionName, CK_ULONG ulID,
+			     CK_BYTE_PTR pData, CK_ULONG ulData);
+	CK_RV (*C_WrapKeyAuthenticated)(CK_SESSION_HANDLE hSession,
+					CK_MECHANISM_PTR pMechanism,
+					CK_OBJECT_HANDLE hWrappingKey,
+					CK_OBJECT_HANDLE hKey,
+					CK_BYTE_PTR pAssociatedData,
+					CK_ULONG ulAssociatedDataLen,
+					CK_BYTE_PTR pWrappedKey,
+					CK_ULONG_PTR pulWrappedKeyLen);
+	CK_RV (*C_UnwrapKeyAuthenticated)(CK_SESSION_HANDLE hSession,
+					  CK_MECHANISM_PTR pMechanism,
+					  CK_OBJECT_HANDLE hUnwrappingKey,
+					  CK_BYTE_PTR pWrappedKey,
+					  CK_ULONG ulWrappedKeyLen,
+					  CK_ATTRIBUTE_PTR pTemplate,
+					  CK_ULONG ulAttributeCount,
+					  CK_BYTE_PTR pAssociatedData,
+					  CK_ULONG ulAssociatedDataLen,
+					  CK_OBJECT_HANDLE_PTR phKey);
 };
 
 /* Optional init_args structure for C_Initialize */
@@ -1493,6 +1580,64 @@ CK_RV C_VerifyMessageNext(CK_SESSION_HANDLE hSession, CK_VOID_PTR pParameter,
 			  CK_ULONG ulSignatureLen);
 
 CK_RV C_MessageVerifyFinal(CK_SESSION_HANDLE hSession);
+
+/* PKCS#11 v3.2 */
+
+CK_RV C_EncapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
+		       CK_OBJECT_HANDLE hPublicKey, CK_ATTRIBUTE_PTR pTemplate,
+		       CK_ULONG ulAttributeCount, CK_BYTE_PTR pCiphertext,
+		       CK_ULONG_PTR pulCiphertextLen,
+		       CK_OBJECT_HANDLE_PTR phKey);
+
+CK_RV C_DecapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
+		       CK_OBJECT_HANDLE hPrivateKey, CK_ATTRIBUTE_PTR pTemplate,
+		       CK_ULONG ulAttributeCount, CK_BYTE_PTR pCiphertext,
+		       CK_ULONG ulCiphertextLen, CK_OBJECT_HANDLE_PTR phKey);
+
+CK_RV C_VerifySignatureInit(CK_SESSION_HANDLE hSession,
+			    CK_MECHANISM_PTR pMechanism, CK_OBJECT_HANDLE hKey,
+			    CK_BYTE_PTR pSignature, CK_ULONG ulSignatureLen);
+
+CK_RV C_VerifySignature(CK_SESSION_HANDLE hSession, CK_BYTE_PTR pData,
+			CK_ULONG ulDataLen);
+
+CK_RV C_VerifySignatureUpdate(CK_SESSION_HANDLE hSession, CK_BYTE_PTR pPart,
+			      CK_ULONG ulPartLen);
+
+CK_RV C_VerifySignatureFinal(CK_SESSION_HANDLE hSession);
+
+CK_RV C_GetSessionValidationFlags(CK_SESSION_HANDLE hSession,
+				  CK_SESSION_VALIDATION_FLAGS_TYPE type,
+				  CK_FLAGS_PTR pFlags);
+
+CK_RV C_AsyncComplete(CK_SESSION_HANDLE hSession,
+		      CK_UTF8CHAR_PTR pFunctionName, CK_ASYNC_DATA_PTR pResult);
+
+CK_RV C_AsyncGetID(CK_SESSION_HANDLE hSession, CK_UTF8CHAR_PTR pFunctionName,
+		   CK_ULONG_PTR pulID);
+
+CK_RV C_AsyncJoin(CK_SESSION_HANDLE hSession, CK_UTF8CHAR_PTR pFunctionName,
+		  CK_ULONG ulID, CK_BYTE_PTR pData, CK_ULONG ulData);
+
+CK_RV C_WrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+			     CK_MECHANISM_PTR pMechanism,
+			     CK_OBJECT_HANDLE hWrappingKey,
+			     CK_OBJECT_HANDLE hKey,
+			     CK_BYTE_PTR pAssociatedData,
+			     CK_ULONG ulAssociatedDataLen,
+			     CK_BYTE_PTR pWrappedKey,
+			     CK_ULONG_PTR pulWrappedKeyLen);
+
+CK_RV C_UnwrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+			       CK_MECHANISM_PTR pMechanism,
+			       CK_OBJECT_HANDLE hUnwrappingKey,
+			       CK_BYTE_PTR pWrappedKey,
+			       CK_ULONG ulWrappedKeyLen,
+			       CK_ATTRIBUTE_PTR pTemplate,
+			       CK_ULONG ulAttributeCount,
+			       CK_BYTE_PTR pAssociatedData,
+			       CK_ULONG ulAssociatedDataLen,
+			       CK_OBJECT_HANDLE_PTR phKey);
 
 #ifdef __cplusplus
 }
