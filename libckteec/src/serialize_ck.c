@@ -125,6 +125,7 @@ static int ck_attr_is_ulong(CK_ATTRIBUTE_TYPE attribute_id)
 	case CKA_KEY_GEN_MECHANISM:
 	case CKA_VALUE_LEN:
 	case CKA_MODULUS_BITS:
+	case CKA_PARAMETER_SET:
 	case CKA_PROFILE_ID:
 		return true;
 	default:
