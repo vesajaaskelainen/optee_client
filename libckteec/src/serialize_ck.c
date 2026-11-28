@@ -6,6 +6,7 @@
 #include <ck_debug.h>
 #include <inttypes.h>
 #include <pkcs11.h>
+#include <stdbool.h>
 #include <pkcs11_ta.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1104,6 +1105,79 @@ static CK_RV serialize_mecha_eddsa(struct serializer *obj,
 	return serialize_buffer(obj, params->pContextData, params->ulContextDataLen);
 }
 
+/*
+ * ML-DSA parameters (PKCS#11 v3.2): CK_SIGN_ADDITIONAL_CONTEXT, optional
+ * for CKM_ML_DSA and CKM_HASH_ML_DSA_<hash>, or CK_HASH_SIGN_ADDITIONAL_CONTEXT
+ * for CKM_HASH_ML_DSA. Serialized as hedge variant, context length, context
+ * and, for CKM_HASH_ML_DSA only, the hash mechanism.
+ */
+static CK_RV serialize_mecha_ml_dsa(struct serializer *obj,
+				    CK_MECHANISM_PTR mecha)
+{
+	CK_SIGN_ADDITIONAL_CONTEXT default_params = {
+		.hedgeVariant = CKH_HEDGE_PREFERRED,
+	};
+	CK_HASH_SIGN_ADDITIONAL_CONTEXT *hash_params = NULL;
+	CK_SIGN_ADDITIONAL_CONTEXT *params = NULL;
+	CK_HEDGE_TYPE hedge = 0;
+	CK_BYTE_PTR ctx = NULL;
+	CK_ULONG ctx_len = 0;
+	CK_RV rv = CKR_GENERAL_ERROR;
+	bool with_hash = mecha->mechanism == CKM_HASH_ML_DSA;
+
+	if (with_hash) {
+		if (!mecha->pParameter ||
+		    mecha->ulParameterLen != sizeof(*hash_params))
+			return CKR_MECHANISM_PARAM_INVALID;
+		hash_params = mecha->pParameter;
+		hedge = hash_params->hedgeVariant;
+		ctx = hash_params->pContext;
+		ctx_len = hash_params->ulContextLen;
+	} else {
+		if (!mecha->ulParameterLen) {
+			params = &default_params;
+		} else if (!mecha->pParameter ||
+			   mecha->ulParameterLen != sizeof(*params)) {
+			return CKR_MECHANISM_PARAM_INVALID;
+		} else {
+			params = mecha->pParameter;
+		}
+		hedge = params->hedgeVariant;
+		ctx = params->pContext;
+		ctx_len = params->ulContextLen;
+	}
+
+	/* A context string has at most 255 bytes */
+	if (ctx_len > 255 || (ctx_len && !ctx))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	rv = serialize_32b(obj, obj->type);
+	if (rv)
+		return rv;
+
+	rv = serialize_32b(obj, (with_hash ? 3 : 2) * sizeof(uint32_t) +
+			   ctx_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, hedge);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, ctx_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, ctx, ctx_len);
+	if (rv)
+		return rv;
+
+	if (with_hash)
+		rv = serialize_ck_ulong(obj, hash_params->hash);
+
+	return rv;
+}
+
 static CK_RV serialize_mecha_mac_general_param(struct serializer *obj,
 					       CK_MECHANISM_PTR mecha)
 {
@@ -1205,6 +1279,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA256_RSA_PKCS:
 	case CKM_SHA384_RSA_PKCS:
 	case CKM_SHA512_RSA_PKCS:
+	case CKM_ML_DSA_KEY_PAIR_GEN:
 		/* No parameter expected, size shall be 0 */
 		if (mechanism->ulParameterLen)
 			return CKR_MECHANISM_PARAM_INVALID;
@@ -1217,6 +1292,20 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	case CKM_EDDSA:
 		return serialize_mecha_eddsa(obj, &mecha);
+
+	case CKM_ML_DSA:
+	case CKM_HASH_ML_DSA:
+	case CKM_HASH_ML_DSA_SHA224:
+	case CKM_HASH_ML_DSA_SHA256:
+	case CKM_HASH_ML_DSA_SHA384:
+	case CKM_HASH_ML_DSA_SHA512:
+	case CKM_HASH_ML_DSA_SHA3_224:
+	case CKM_HASH_ML_DSA_SHA3_256:
+	case CKM_HASH_ML_DSA_SHA3_384:
+	case CKM_HASH_ML_DSA_SHA3_512:
+	case CKM_HASH_ML_DSA_SHAKE128:
+	case CKM_HASH_ML_DSA_SHAKE256:
+		return serialize_mecha_ml_dsa(obj, &mecha);
 
 	case CKM_AES_CBC:
 	case CKM_AES_CBC_PAD:
