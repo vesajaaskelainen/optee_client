@@ -1763,21 +1763,44 @@ CK_RV C_GetInterface(CK_UTF8CHAR_PTR pInterfaceName, CK_VERSION_PTR pVersion,
 	return CKR_ARGUMENTS_BAD;
 }
 
+/*
+ * The token has one user per user type and no named users, so no user name
+ * is ever valid: the login fails as with a wrong PIN. This keeps
+ * C_LoginUser available, as the PKCS#11 v3.2 profiles expect, until the
+ * token knows named users.
+ */
 CK_RV C_LoginUser(CK_SESSION_HANDLE hSession, CK_USER_TYPE userType,
 		  CK_UTF8CHAR_PTR pPin, CK_ULONG ulPinLen,
 		  CK_UTF8CHAR_PTR pUsername, CK_ULONG ulUsernameLen)
 {
-	(void)hSession;
+	CK_SESSION_INFO info = { };
+	CK_RV rv = CKR_CRYPTOKI_NOT_INITIALIZED;
+
 	(void)userType;
-	(void)pPin;
-	(void)ulPinLen;
-	(void)pUsername;
-	(void)ulUsernameLen;
 
 	if (!lib_initiated())
-		return CKR_CRYPTOKI_NOT_INITIALIZED;
+		return rv;
 
-	return CKR_FUNCTION_NOT_SUPPORTED;
+	if ((ulPinLen && !pPin) || (ulUsernameLen && !pUsername))
+		return CKR_ARGUMENTS_BAD;
+
+	rv = ck_get_session_info(hSession, &info);
+	if (rv == CKR_OK)
+		rv = CKR_PIN_INCORRECT;
+
+	ASSERT_CK_RV(rv, CKR_ARGUMENTS_BAD, CKR_CRYPTOKI_NOT_INITIALIZED,
+		     CKR_DEVICE_ERROR, CKR_DEVICE_MEMORY, CKR_DEVICE_REMOVED,
+		     CKR_FUNCTION_CANCELED, CKR_FUNCTION_FAILED,
+		     CKR_GENERAL_ERROR, CKR_HOST_MEMORY, CKR_OK,
+		     CKR_OPERATION_ACTIVE, CKR_OPERATION_NOT_INITIALIZED,
+		     CKR_PENDING, CKR_PIN_INCORRECT, CKR_PIN_LOCKED,
+		     CKR_SESSION_CLOSED, CKR_SESSION_HANDLE_INVALID,
+		     CKR_SESSION_READ_ONLY_EXISTS, CKR_USER_ALREADY_LOGGED_IN,
+		     CKR_USER_ANOTHER_ALREADY_LOGGED_IN,
+		     CKR_USER_PIN_NOT_INITIALIZED, CKR_USER_TOO_MANY_TYPES,
+		     CKR_USER_TYPE_INVALID);
+
+	return rv;
 }
 
 CK_RV C_SessionCancel(CK_SESSION_HANDLE hSession, CK_FLAGS flags)
