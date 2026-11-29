@@ -143,6 +143,17 @@ CK_RV ck_wrap_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
 		  CK_OBJECT_HANDLE wrapping_key, CK_OBJECT_HANDLE key,
 		  CK_BYTE_PTR wrapped_key, CK_ULONG_PTR wrapped_key_len);
 
+CK_RV ck_encapsulate_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
+			 CK_OBJECT_HANDLE public_key, CK_ATTRIBUTE_PTR attribs,
+			 CK_ULONG count, CK_BYTE_PTR ciphertext,
+			 CK_ULONG_PTR ciphertext_len,
+			 CK_OBJECT_HANDLE_PTR handle);
+
+CK_RV ck_decapsulate_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
+			 CK_OBJECT_HANDLE private_key, CK_ATTRIBUTE_PTR attribs,
+			 CK_ULONG count, CK_BYTE_PTR ciphertext,
+			 CK_ULONG ciphertext_len, CK_OBJECT_HANDLE_PTR handle);
+
 CK_RV ck_unwrap_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
 		    CK_OBJECT_HANDLE unwrapping_key, CK_BYTE_PTR wrapped_key,
 		    CK_ULONG wrapped_key_len, CK_ATTRIBUTE_PTR attribs,

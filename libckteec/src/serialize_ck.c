@@ -1280,6 +1280,8 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA384_RSA_PKCS:
 	case CKM_SHA512_RSA_PKCS:
 	case CKM_ML_DSA_KEY_PAIR_GEN:
+	case CKM_ML_KEM_KEY_PAIR_GEN:
+	case CKM_ML_KEM:
 		/* No parameter expected, size shall be 0 */
 		if (mechanism->ulParameterLen)
 			return CKR_MECHANISM_PARAM_INVALID;

@@ -1850,3 +1850,186 @@ bail:
 
 	return rv;
 }
+
+/*
+ * Control buffer of the KEM commands: [session-handle][key-handle]
+ * [serialized-mecha][serialized-attributes]
+ */
+static TEEC_SharedMemory *kem_ctrl(CK_SESSION_HANDLE session,
+				   CK_OBJECT_HANDLE key,
+				   struct serializer *smecha,
+				   struct serializer *sattr)
+{
+	uint32_t session_handle = session;
+	uint32_t key_handle = key;
+	TEEC_SharedMemory *ctrl = NULL;
+	char *buf = NULL;
+
+	ctrl = ckteec_alloc_shm(sizeof(session_handle) + sizeof(key_handle) +
+				smecha->size + sattr->size,
+				CKTEEC_SHM_INOUT);
+	if (!ctrl)
+		return NULL;
+
+	buf = ctrl->buffer;
+
+	memcpy(buf, &session_handle, sizeof(session_handle));
+	buf += sizeof(session_handle);
+
+	memcpy(buf, &key_handle, sizeof(key_handle));
+	buf += sizeof(key_handle);
+
+	memcpy(buf, smecha->buffer, smecha->size);
+	buf += smecha->size;
+
+	memcpy(buf, sattr->buffer, sattr->size);
+
+	return ctrl;
+}
+
+CK_RV ck_encapsulate_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
+			 CK_OBJECT_HANDLE public_key, CK_ATTRIBUTE_PTR attribs,
+			 CK_ULONG count, CK_BYTE_PTR ciphertext,
+			 CK_ULONG_PTR ciphertext_len,
+			 CK_OBJECT_HANDLE_PTR handle)
+{
+	CK_RV rv = CKR_GENERAL_ERROR;
+	TEEC_SharedMemory *ctrl = NULL;
+	TEEC_SharedMemory *ct_shm = NULL;
+	TEEC_SharedMemory *out_shm = NULL;
+	struct serializer smecha = { 0 };
+	struct serializer sattr = { 0 };
+	uint32_t key_handle = 0;
+	size_t ct_size = 0;
+	size_t out_size = 0;
+
+	/* A size query creates no key: it needs no handle */
+	if (!mechanism || !ciphertext_len || (!handle && ciphertext) ||
+	    (count && !attribs))
+		return CKR_ARGUMENTS_BAD;
+
+	rv = serialize_ck_mecha_params(&smecha, mechanism);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_attributes(&sattr, attribs, count);
+	if (rv)
+		goto bail;
+
+	ctrl = kem_ctrl(session, public_key, &smecha, &sattr);
+	if (!ctrl) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	/* Shm io2: (out) ciphertext, or the size query */
+	if (ciphertext && *ciphertext_len)
+		ct_shm = ckteec_register_shm(ciphertext, *ciphertext_len,
+					     CKTEEC_SHM_OUT);
+	else
+		ct_shm = ckteec_alloc_shm(0, CKTEEC_SHM_OUT);
+
+	/* Shm io3: (out) [object handle] */
+	out_shm = ckteec_alloc_shm(sizeof(key_handle), CKTEEC_SHM_OUT);
+
+	if (!ct_shm || !out_shm) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	rv = ckteec_invoke_ta(PKCS11_CMD_ENCAPSULATE_KEY, ctrl, NULL, ct_shm,
+			      &ct_size, out_shm, &out_size);
+
+	if (rv == CKR_OK || rv == CKR_BUFFER_TOO_SMALL)
+		*ciphertext_len = ct_size;
+
+	/* A size query creates no key */
+	if (rv == CKR_BUFFER_TOO_SMALL && ct_size && !ciphertext)
+		rv = CKR_OK;
+
+	if (rv != CKR_OK || !ciphertext)
+		goto bail;
+
+	if (out_size != out_shm->size) {
+		rv = CKR_DEVICE_ERROR;
+		goto bail;
+	}
+
+	memcpy(&key_handle, out_shm->buffer, sizeof(key_handle));
+	*handle = key_handle;
+
+bail:
+	ckteec_free_shm(out_shm);
+	ckteec_free_shm(ct_shm);
+	ckteec_free_shm(ctrl);
+	release_serial_object(&sattr);
+	release_serial_object(&smecha);
+
+	return rv;
+}
+
+CK_RV ck_decapsulate_key(CK_SESSION_HANDLE session, CK_MECHANISM_PTR mechanism,
+			 CK_OBJECT_HANDLE private_key, CK_ATTRIBUTE_PTR attribs,
+			 CK_ULONG count, CK_BYTE_PTR ciphertext,
+			 CK_ULONG ciphertext_len, CK_OBJECT_HANDLE_PTR handle)
+{
+	CK_RV rv = CKR_GENERAL_ERROR;
+	TEEC_SharedMemory *ctrl = NULL;
+	TEEC_SharedMemory *ct_shm = NULL;
+	TEEC_SharedMemory *out_shm = NULL;
+	struct serializer smecha = { 0 };
+	struct serializer sattr = { 0 };
+	uint32_t key_handle = 0;
+	size_t out_size = 0;
+
+	if (!mechanism || !handle || (count && !attribs) || !ciphertext ||
+	    !ciphertext_len)
+		return CKR_ARGUMENTS_BAD;
+
+	rv = serialize_ck_mecha_params(&smecha, mechanism);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_attributes(&sattr, attribs, count);
+	if (rv)
+		goto bail;
+
+	ctrl = kem_ctrl(session, private_key, &smecha, &sattr);
+	if (!ctrl) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	/* Shm io1: (in) ciphertext */
+	ct_shm = ckteec_register_shm(ciphertext, ciphertext_len,
+				     CKTEEC_SHM_IN);
+
+	/* Shm io2: (out) [object handle] */
+	out_shm = ckteec_alloc_shm(sizeof(key_handle), CKTEEC_SHM_OUT);
+
+	if (!ct_shm || !out_shm) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	rv = ckteec_invoke_ta(PKCS11_CMD_DECAPSULATE_KEY, ctrl, ct_shm,
+			      out_shm, &out_size, NULL, NULL);
+
+	if (rv != CKR_OK || out_size != out_shm->size) {
+		if (rv == CKR_OK)
+			rv = CKR_DEVICE_ERROR;
+		goto bail;
+	}
+
+	memcpy(&key_handle, out_shm->buffer, sizeof(key_handle));
+	*handle = key_handle;
+
+bail:
+	ckteec_free_shm(out_shm);
+	ckteec_free_shm(ct_shm);
+	ckteec_free_shm(ctrl);
+	release_serial_object(&sattr);
+	release_serial_object(&smecha);
+
+	return rv;
+}
