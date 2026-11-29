@@ -46,7 +46,7 @@ CK_RV ck_get_info(CK_INFO_PTR info)
 			CK_PKCS11_VERSION_MINOR,
 		},
 		.manufacturerID = PKCS11_LIB_MANUFACTURER,
-		.flags = 0,		/* must be zero per the PKCS#11 2.40 */
+		.flags = 0,		/* must be zero per PKCS#11 */
 		.libraryDescription = PKCS11_LIB_DESCRIPTION,
 		.libraryVersion = {
 			PKCS11_TA_VERSION_MAJOR,

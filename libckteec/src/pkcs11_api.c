@@ -14,10 +14,11 @@
 #include "pkcs11_processing.h"
 #include "pkcs11_token.h"
 
+/* The v2.40 function list, of C_GetFunctionList() and interface v2.40 */
 static const CK_FUNCTION_LIST libckteec_function_list = {
 	.version = {
-		.major = CK_PKCS11_VERSION_MAJOR,
-		.minor = CK_PKCS11_VERSION_MINOR,
+		.major = 2,
+		.minor = 40,
 	},
 	.C_Initialize = C_Initialize,
 	.C_Finalize = C_Finalize,

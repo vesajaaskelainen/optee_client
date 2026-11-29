@@ -14,9 +14,9 @@ extern "C" {
  * PKCS#11 Cryptoki API v2.40-errata01, See specification from:
  * http://docs.oasis-open.org/pkcs11/pkcs11-base/v2.40/errata01/os/pkcs11-base-v2.40-errata01-os-complete.html
  */
-#define CK_PKCS11_VERSION_MAJOR		2
-#define CK_PKCS11_VERSION_MINOR		40
-#define CK_PKCS11_VERSION_PATCH		1
+#define CK_PKCS11_VERSION_MAJOR		3
+#define CK_PKCS11_VERSION_MINOR		2
+#define CK_PKCS11_VERSION_PATCH		0
 
 typedef unsigned char CK_BYTE;
 typedef unsigned long CK_ULONG;
