@@ -1804,15 +1804,63 @@ CK_RV C_LoginUser(CK_SESSION_HANDLE hSession, CK_USER_TYPE userType,
 	return rv;
 }
 
+/*
+ * A session has at most one active operation, of the kinds below; flags of
+ * other operations (never active here) are ignored, as the specification
+ * asks for operations that are not initialized.
+ */
+static CK_RV session_cancel(CK_SESSION_HANDLE session, CK_FLAGS flags)
+{
+	static const struct {
+		CK_FLAGS flag;
+		enum pkcs11_ta_cmd cmd;
+	} ops[] = {
+		{ CKF_ENCRYPT, PKCS11_CMD_ENCRYPT_UPDATE },
+		{ CKF_DECRYPT, PKCS11_CMD_DECRYPT_UPDATE },
+		{ CKF_DIGEST, PKCS11_CMD_DIGEST_UPDATE },
+		{ CKF_SIGN, PKCS11_CMD_SIGN_UPDATE },
+		{ CKF_VERIFY, PKCS11_CMD_VERIFY_UPDATE },
+	};
+	CK_SESSION_INFO info = { 0 };
+	CK_RV rv = CKR_GENERAL_ERROR;
+	size_t n = 0;
+
+	rv = ck_get_session_info(session, &info);
+	if (rv)
+		return rv;
+
+	for (n = 0; n < ARRAY_SIZE(ops); n++) {
+		if (!(flags & ops[n].flag))
+			continue;
+
+		rv = ck_terminate_operation(session, ops[n].cmd);
+		if (rv)
+			return rv;
+	}
+
+	if (flags & CKF_FIND_OBJECTS) {
+		rv = ck_find_objects_final(session);
+		if (rv && rv != CKR_OPERATION_NOT_INITIALIZED)
+			return rv;
+	}
+
+	return CKR_OK;
+}
+
 CK_RV C_SessionCancel(CK_SESSION_HANDLE hSession, CK_FLAGS flags)
 {
-	(void)hSession;
-	(void)flags;
+	CK_RV rv = CKR_CRYPTOKI_NOT_INITIALIZED;
 
-	if (!lib_initiated())
-		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (lib_initiated())
+		rv = session_cancel(hSession, flags);
 
-	return CKR_FUNCTION_NOT_SUPPORTED;
+	ASSERT_CK_RV(rv, CKR_CRYPTOKI_NOT_INITIALIZED, CKR_DEVICE_ERROR,
+		     CKR_DEVICE_MEMORY, CKR_DEVICE_REMOVED, CKR_FUNCTION_FAILED,
+		     CKR_GENERAL_ERROR, CKR_HOST_MEMORY, CKR_OK,
+		     CKR_OPERATION_CANCEL_FAILED, CKR_SESSION_CLOSED,
+		     CKR_SESSION_HANDLE_INVALID);
+
+	return rv;
 }
 
 /*

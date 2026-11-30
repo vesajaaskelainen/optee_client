@@ -392,6 +392,8 @@ struct CK_MECHANISM_INFO {
 
 /* Flags for field flags of struct ck_mechanism_info */
 #define CKF_HW				(1U << 0)
+/* Only for C_SessionCancel(): cancel an active object search */
+#define CKF_FIND_OBJECTS		(1U << 6)
 #define CKF_ENCRYPT			(1U << 8)
 #define CKF_DECRYPT			(1U << 9)
 #define CKF_DIGEST			(1U << 10)
