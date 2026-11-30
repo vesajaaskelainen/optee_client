@@ -284,6 +284,7 @@ const char *session_ckf2str(CK_ULONG flag)
 	switch (flag) {
 	CK2STR_ENTRY(CKF_RW_SESSION);
 	CK2STR_ENTRY(CKF_SERIAL_SESSION);
+	CK2STR_ENTRY(CKF_ASYNC_SESSION);
 	default:
 		return "Unknown flag";
 	}

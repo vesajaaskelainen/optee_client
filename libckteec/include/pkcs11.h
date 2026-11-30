@@ -802,6 +802,7 @@ struct CK_SESSION_INFO {
 /* Values for field flags of struct ck_session_info */
 #define CKF_RW_SESSION			(1U << 1)
 #define CKF_SERIAL_SESSION		(1U << 2)
+#define CKF_ASYNC_SESSION		(1U << 3)
 
 /* Argument for C_Login */
 typedef CK_ULONG CK_USER_TYPE;

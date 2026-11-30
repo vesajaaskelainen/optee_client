@@ -428,7 +428,14 @@ CK_RV ck_open_session(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR cookie,
 	(void)cookie;
 	(void)callback;
 
-	if ((flags & ~(CKF_RW_SESSION | CKF_SERIAL_SESSION)) || !session)
+	if (!session)
+		return CKR_ARGUMENTS_BAD;
+
+	/* PKCS#11 v3.2: the token has no asynchronous sessions */
+	if (flags & CKF_ASYNC_SESSION)
+		return CKR_SESSION_ASYNC_NOT_SUPPORTED;
+
+	if (flags & ~(CKF_RW_SESSION | CKF_SERIAL_SESSION))
 		return CKR_ARGUMENTS_BAD;
 
 	/* Shm io0: (in/out) ctrl = [slot-id][flags] / [status] */
