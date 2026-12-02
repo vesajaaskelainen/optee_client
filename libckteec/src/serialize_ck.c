@@ -486,6 +486,122 @@ static CK_RV serialize_mecha_aes_gcm(struct serializer *obj,
 	return serialize_ck_ulong(obj, param->ulTagBits);
 }
 
+static CK_RV serialize_mecha_chacha20(struct serializer *obj,
+				      CK_MECHANISM_PTR mecha)
+{
+	CK_CHACHA20_PARAMS_PTR param = mecha->pParameter;
+	CK_ULONG counter_len = 0;
+	CK_ULONG nonce_len = 0;
+	CK_RV rv = CKR_GENERAL_ERROR;
+
+	/* At most a 64-bit counter and the 192-bit nonce of XChaCha20 */
+	if (!param || mecha->ulParameterLen != sizeof(*param) ||
+	    !param->pBlockCounter || !param->pNonce ||
+	    param->blockCounterBits % 8 || param->ulNonceBits % 8 ||
+	    param->blockCounterBits > 64 || param->ulNonceBits > 192)
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	counter_len = param->blockCounterBits / 8;
+	nonce_len = param->ulNonceBits / 8;
+
+	rv = serialize_32b(obj, obj->type);
+	if (rv)
+		return rv;
+
+	rv = serialize_32b(obj, 2 * sizeof(uint32_t) + counter_len +
+				nonce_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, counter_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pBlockCounter, counter_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, nonce_len);
+	if (rv)
+		return rv;
+
+	return serialize_buffer(obj, param->pNonce, nonce_len);
+}
+
+/*
+ * PKCS#11 3.2 gives ulNonceLen in bits (64, 96 or 192) while existing
+ * implementations (NSS, OpenSC pkcs11-tool, kryoptic) give it in bytes
+ * (8, 12 or 24). The two sets do not overlap: accept both and pass the
+ * length in bytes to the TA.
+ */
+static CK_RV chacha20_poly1305_nonce_bytes(CK_ULONG len, CK_ULONG *bytes)
+{
+	switch (len) {
+	case 8:
+	case 12:
+	case 24:
+		*bytes = len;
+		return CKR_OK;
+	case 64:
+	case 96:
+	case 192:
+		*bytes = len / 8;
+		return CKR_OK;
+	default:
+		return CKR_MECHANISM_PARAM_INVALID;
+	}
+}
+
+static CK_RV serialize_mecha_chacha20_poly1305(struct serializer *obj,
+					       CK_MECHANISM_PTR mecha)
+{
+	CK_SALSA20_CHACHA20_POLY1305_PARAMS_PTR param = mecha->pParameter;
+	CK_RV rv = CKR_GENERAL_ERROR;
+	CK_ULONG nonce_len = 0;
+	CK_ULONG aad_len = 0;
+
+	if (!param || mecha->ulParameterLen != sizeof(*param) ||
+	    !param->pNonce)
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	rv = chacha20_poly1305_nonce_bytes(param->ulNonceLen, &nonce_len);
+	if (rv)
+		return rv;
+
+	/* pAAD may be NULL if ulAADLen is 0 */
+	if (param->ulAADLen) {
+		if (!param->pAAD)
+			return CKR_MECHANISM_PARAM_INVALID;
+		aad_len = param->ulAADLen;
+	}
+
+	/* The AAD goes into one 32-bit length with the rest */
+	if (aad_len > UINT32_MAX - nonce_len - 2 * sizeof(uint32_t))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	rv = serialize_32b(obj, obj->type);
+	if (rv)
+		return rv;
+
+	rv = serialize_32b(obj, 2 * sizeof(uint32_t) + nonce_len + aad_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, nonce_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pNonce, nonce_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, aad_len);
+	if (rv)
+		return rv;
+
+	return serialize_buffer(obj, param->pAAD, aad_len);
+}
+
 static CK_RV serialize_mecha_aes_iv(struct serializer *obj,
 				    CK_MECHANISM_PTR mecha)
 {
@@ -904,6 +1020,9 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_AES_KEY_GEN:
 	case CKM_AES_ECB:
 	case CKM_AES_CMAC:
+	case CKM_CHACHA20_KEY_GEN:
+	case CKM_POLY1305_KEY_GEN:
+	case CKM_POLY1305:
 	case CKM_MD5:
 	case CKM_SHA_1:
 	case CKM_SHA224:
@@ -956,6 +1075,12 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	case CKM_AES_GCM:
 		return serialize_mecha_aes_gcm(obj, &mecha);
+
+	case CKM_CHACHA20:
+		return serialize_mecha_chacha20(obj, &mecha);
+
+	case CKM_CHACHA20_POLY1305:
+		return serialize_mecha_chacha20_poly1305(obj, &mecha);
 
 	case CKM_AES_ECB_ENCRYPT_DATA:
 		return serialize_mecha_key_deriv_str(obj, &mecha);
