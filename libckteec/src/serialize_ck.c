@@ -441,6 +441,69 @@ static CK_RV serialize_mecha_aes_ctr(struct serializer *obj,
 	return rv;
 }
 
+/*
+ * CK_CCM_PARAMS: the data length, the nonce, the AAD and the MAC length.
+ * The TA takes 32-bit lengths: a larger data length is refused here, not
+ * truncated.
+ */
+static CK_RV serialize_mecha_aes_ccm(struct serializer *obj,
+				     CK_MECHANISM_PTR mecha)
+{
+	CK_CCM_PARAMS_PTR param = mecha->pParameter;
+	CK_RV rv = CKR_GENERAL_ERROR;
+	CK_ULONG aad_len = 0;
+
+	if (!param || mecha->ulParameterLen != sizeof(*param))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	/* The nonce and the AAD go into one 32-bit length with the rest */
+	if (param->ulDataLen > UINT32_MAX || param->ulNonceLen > UINT32_MAX ||
+	    param->ulAADLen > UINT32_MAX || param->ulMACLen > UINT32_MAX ||
+	    param->ulAADLen > UINT32_MAX - param->ulNonceLen -
+			      4 * sizeof(uint32_t))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	/* pAAD may be NULL if ulAADLen is 0 */
+	if (param->pAAD)
+		aad_len = param->ulAADLen;
+	else if (param->ulAADLen)
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	if (!param->pNonce && param->ulNonceLen)
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	rv = serialize_32b(obj, obj->type);
+	if (rv)
+		return rv;
+
+	rv = serialize_32b(obj, 4 * sizeof(uint32_t) + param->ulNonceLen +
+				aad_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->ulDataLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->ulNonceLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pNonce, param->ulNonceLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, aad_len);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pAAD, aad_len);
+	if (rv)
+		return rv;
+
+	return serialize_ck_ulong(obj, param->ulMACLen);
+}
+
 static CK_RV serialize_mecha_aes_gcm(struct serializer *obj,
 				     CK_MECHANISM_PTR mecha)
 {
@@ -1086,6 +1149,9 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	case CKM_AES_GCM:
 		return serialize_mecha_aes_gcm(obj, &mecha);
+
+	case CKM_AES_CCM:
+		return serialize_mecha_aes_ccm(obj, &mecha);
 
 	case CKM_CHACHA20:
 		return serialize_mecha_chacha20(obj, &mecha);
