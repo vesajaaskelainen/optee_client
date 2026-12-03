@@ -1017,6 +1017,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	switch (mecha.mechanism) {
 	case CKM_GENERIC_SECRET_KEY_GEN:
+	case CKM_AES_XTS_KEY_GEN:
 	case CKM_AES_KEY_GEN:
 	case CKM_AES_ECB:
 	case CKM_AES_CMAC:
@@ -1077,6 +1078,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_AES_CBC:
 	case CKM_AES_CBC_PAD:
 	case CKM_AES_CTS:
+	case CKM_AES_XTS:
 		return serialize_mecha_aes_iv(obj, &mecha);
 
 	case CKM_AES_CTR:
