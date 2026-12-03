@@ -1029,12 +1029,20 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA256:
 	case CKM_SHA384:
 	case CKM_SHA512:
+	case CKM_SHA3_224:
+	case CKM_SHA3_256:
+	case CKM_SHA3_384:
+	case CKM_SHA3_512:
 	case CKM_MD5_HMAC:
 	case CKM_SHA_1_HMAC:
 	case CKM_SHA224_HMAC:
 	case CKM_SHA256_HMAC:
 	case CKM_SHA384_HMAC:
 	case CKM_SHA512_HMAC:
+	case CKM_SHA3_224_HMAC:
+	case CKM_SHA3_256_HMAC:
+	case CKM_SHA3_384_HMAC:
+	case CKM_SHA3_512_HMAC:
 	case CKM_EC_KEY_PAIR_GEN:
 	case CKM_EC_EDWARDS_KEY_PAIR_GEN:
 	case CKM_ECDSA:
@@ -1113,6 +1121,10 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA256_HMAC_GENERAL:
 	case CKM_SHA384_HMAC_GENERAL:
 	case CKM_SHA512_HMAC_GENERAL:
+	case CKM_SHA3_224_HMAC_GENERAL:
+	case CKM_SHA3_256_HMAC_GENERAL:
+	case CKM_SHA3_384_HMAC_GENERAL:
+	case CKM_SHA3_512_HMAC_GENERAL:
 		return serialize_mecha_mac_general_param(obj, &mecha);
 	case CKM_RSA_AES_KEY_WRAP:
 		return serialize_mecha_rsa_aes_key_wrap(obj, &mecha);
