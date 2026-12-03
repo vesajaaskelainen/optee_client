@@ -702,6 +702,132 @@ bail:
 	return rv;
 }
 
+/*
+ * PKCS#11 v3.2 C_VerifySignatureInit(): as C_VerifyInit(), the signature
+ * given in shm io2
+ */
+CK_RV ck_verify_signature_init(CK_SESSION_HANDLE session,
+				CK_MECHANISM_PTR mechanism,
+				CK_OBJECT_HANDLE key, CK_BYTE_PTR signature,
+				CK_ULONG signature_len)
+{
+	CK_RV rv = CKR_GENERAL_ERROR;
+	TEEC_SharedMemory *ctrl = NULL;
+	TEEC_SharedMemory *sig_shm = NULL;
+	struct serializer obj = { 0 };
+	uint32_t session_handle = session;
+	uint32_t key_handle = key;
+	size_t ctrl_size = 0;
+	char *buf = NULL;
+
+	if (!mechanism)
+		return ck_terminate_operation(session,
+					      PKCS11_CMD_VERIFY_SIGNATURE_UPDATE);
+
+	if (!signature && signature_len)
+		return CKR_ARGUMENTS_BAD;
+
+	rv = serialize_ck_mecha_params(&obj, mechanism);
+	if (rv)
+		return rv;
+
+	/*
+	 * Shm io0: (in/out) ctrl
+	 * (in) [session-handle][key-handle][serialized-mechanism-blob]
+	 * (out) [status]
+	 */
+	ctrl_size = sizeof(session_handle) + sizeof(key_handle) + obj.size;
+	ctrl = ckteec_alloc_shm(ctrl_size, CKTEEC_SHM_INOUT);
+	if (!ctrl) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	buf = ctrl->buffer;
+
+	memcpy(buf, &session_handle, sizeof(session_handle));
+	buf += sizeof(session_handle);
+
+	memcpy(buf, &key_handle, sizeof(key_handle));
+	buf += sizeof(key_handle);
+
+	memcpy(buf, obj.buffer, obj.size);
+
+	/* Shm io2: (in) signature */
+	if (signature_len)
+		sig_shm = ckteec_register_shm(signature, signature_len,
+					      CKTEEC_SHM_IN);
+	else
+		sig_shm = ckteec_alloc_shm(0, CKTEEC_SHM_IN);
+	if (!sig_shm) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+
+	rv = ckteec_invoke_ta(PKCS11_CMD_VERIFY_SIGNATURE_INIT, ctrl, NULL,
+			      sig_shm, NULL, NULL, NULL);
+
+bail:
+	ckteec_free_shm(sig_shm);
+	ckteec_free_shm(ctrl);
+	release_serial_object(&obj);
+
+	return rv;
+}
+
+/*
+ * PKCS#11 v3.2 C_VerifySignature(), C_VerifySignatureUpdate() and
+ * C_VerifySignatureFinal(): data in shm io1 (none for the final step),
+ * the signature being the one given at initialization
+ */
+CK_RV ck_verify_signature_step(CK_SESSION_HANDLE session,
+			       enum pkcs11_ta_cmd command, CK_BYTE_PTR in,
+			       CK_ULONG in_len)
+{
+	CK_RV rv = CKR_GENERAL_ERROR;
+	TEEC_SharedMemory *ctrl = NULL;
+	TEEC_SharedMemory *in_shm = NULL;
+	uint32_t session_handle = session;
+
+	if (!in && in_len) {
+		rv = CKR_ARGUMENTS_BAD;
+		goto bail;
+	}
+
+	/* Shm io0: (in/out) ctrl = [session-handle] / [status] */
+	ctrl = ckteec_alloc_shm(sizeof(session_handle), CKTEEC_SHM_INOUT);
+	if (!ctrl) {
+		rv = CKR_HOST_MEMORY;
+		goto bail;
+	}
+	memcpy(ctrl->buffer, &session_handle, sizeof(session_handle));
+
+	/* Shm io1: input data */
+	if (command != PKCS11_CMD_VERIFY_SIGNATURE_FINAL) {
+		if (in_len)
+			in_shm = ckteec_register_shm(in, in_len,
+						     CKTEEC_SHM_IN);
+		else
+			in_shm = ckteec_alloc_shm(0, CKTEEC_SHM_IN);
+		if (!in_shm) {
+			rv = CKR_HOST_MEMORY;
+			goto bail;
+		}
+	}
+
+	rv = ckteec_invoke_ctrl_in(command, ctrl, in_shm);
+
+	goto bail_invoked;
+
+bail:
+	ck_release_active_processing(session, command);
+bail_invoked:
+	ckteec_free_shm(in_shm);
+	ckteec_free_shm(ctrl);
+
+	return rv;
+}
+
 CK_RV ck_signverify_update(CK_SESSION_HANDLE session,
 			   CK_BYTE_PTR in,
 			   CK_ULONG in_len,

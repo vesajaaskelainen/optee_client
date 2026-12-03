@@ -69,6 +69,15 @@ CK_RV ck_signverify_oneshot(CK_SESSION_HANDLE session,
 			    CK_ULONG_PTR out_len,
 			    int sign);
 
+CK_RV ck_verify_signature_init(CK_SESSION_HANDLE session,
+				CK_MECHANISM_PTR mechanism,
+				CK_OBJECT_HANDLE key, CK_BYTE_PTR signature,
+				CK_ULONG signature_len);
+
+CK_RV ck_verify_signature_step(CK_SESSION_HANDLE session,
+			       enum pkcs11_ta_cmd command, CK_BYTE_PTR in,
+			       CK_ULONG in_len);
+
 CK_RV ck_signverify_final(CK_SESSION_HANDLE session,
 			  CK_BYTE_PTR out,
 			  CK_ULONG_PTR out_len,
