@@ -1020,6 +1020,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_AES_KEY_GEN:
 	case CKM_AES_ECB:
 	case CKM_AES_CMAC:
+	case CKM_AES_MAC:
 	case CKM_CHACHA20_KEY_GEN:
 	case CKM_POLY1305_KEY_GEN:
 	case CKM_POLY1305:
@@ -1115,6 +1116,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 		return serialize_mecha_rsa_oaep_param(obj, &mecha);
 
 	case CKM_AES_CMAC_GENERAL:
+	case CKM_AES_MAC_GENERAL:
 	case CKM_MD5_HMAC_GENERAL:
 	case CKM_SHA_1_HMAC_GENERAL:
 	case CKM_SHA224_HMAC_GENERAL:
