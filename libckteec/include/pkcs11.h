@@ -485,6 +485,13 @@ typedef CK_MAC_GENERAL_PARAMS *CK_MAC_GENERAL_PARAMS_PTR;
  */
 typedef CK_ULONG CK_EC_KDF_TYPE;
 
+#define CKD_NULL			0x00000001UL
+#define CKD_SHA1_KDF			0x00000002UL
+#define CKD_SHA224_KDF			0x00000005UL
+#define CKD_SHA256_KDF			0x00000006UL
+#define CKD_SHA384_KDF			0x00000007UL
+#define CKD_SHA512_KDF			0x00000008UL
+
 /*
  * Elliptic curve Diffie-Hellman key derivation
  * Elliptic curve Diffie-Hellman cofactor key derivation parameters
