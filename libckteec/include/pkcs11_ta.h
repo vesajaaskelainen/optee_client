@@ -1244,6 +1244,7 @@ enum pkcs11_key_type {
 	PKCS11_CKK_SHA3_384_HMAC		= 0x038,
 	PKCS11_CKK_SHA3_512_HMAC		= 0x039,
 	PKCS11_CKK_EC_MONTGOMERY		= 0x041,
+	PKCS11_CKK_HKDF				= 0x042,
 	/* Vendor extension: reserved for undefined ID (~0U) */
 	PKCS11_CKK_UNDEFINED_ID			= PKCS11_UNDEFINED_ID,
 };
@@ -1390,6 +1391,7 @@ enum pkcs11_mechanism_id {
 	PKCS11_CKM_AES_KEY_WRAP_PAD		= 0x0210a,
 	PKCS11_CKM_CHACHA20_POLY1305		= 0x04021,
 	PKCS11_CKM_HKDF_DERIVE			= 0x0402a,
+	PKCS11_CKM_HKDF_KEY_GEN			= 0x0402c,
 	/*
 	 * Vendor extensions below.
 	 * PKCS11 added IDs for operation not related to a CK mechanism ID

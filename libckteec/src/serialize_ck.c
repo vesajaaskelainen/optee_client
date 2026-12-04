@@ -1154,6 +1154,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	switch (mecha.mechanism) {
 	case CKM_GENERIC_SECRET_KEY_GEN:
+	case CKM_HKDF_KEY_GEN:
 	case CKM_AES_XTS_KEY_GEN:
 	case CKM_AES_KEY_GEN:
 	case CKM_AES_ECB:
