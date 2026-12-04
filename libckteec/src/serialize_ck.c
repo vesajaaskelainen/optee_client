@@ -711,6 +711,80 @@ static CK_RV serialize_mecha_key_deriv_str(struct serializer *obj,
 	return serialize_buffer(obj, param->pData, param->ulLen);
 }
 
+/*
+ * CK_PKCS5_PBKD2_PARAMS2 for CKM_PKCS5_PBKD2: the salt source, the salt,
+ * the iteration count, the PRF, the PRF data and the password. Values are
+ * serialized as 32-bit: refuse those that do not fit, and bound the data
+ * lengths so that their sum fits in the 32-bit parameter size.
+ */
+static CK_RV serialize_mecha_pkcs5_pbkd2(struct serializer *obj,
+					 CK_MECHANISM_PTR mecha)
+{
+	CK_PKCS5_PBKD2_PARAMS2_PTR param = mecha->pParameter;
+	CK_RV rv = CKR_GENERAL_ERROR;
+	size_t size = 0;
+
+	if (!param || mecha->ulParameterLen != sizeof(*param))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	if (param->saltSource > UINT32_MAX || param->iterations > UINT32_MAX ||
+	    param->prf > UINT32_MAX || param->ulSaltSourceDataLen > UINT16_MAX ||
+	    param->ulPrfDataLen > UINT16_MAX ||
+	    param->ulPasswordLen > UINT16_MAX)
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	if ((!param->pSaltSourceData && param->ulSaltSourceDataLen) ||
+	    (!param->pPrfData && param->ulPrfDataLen) ||
+	    (!param->pPassword && param->ulPasswordLen))
+		return CKR_MECHANISM_PARAM_INVALID;
+
+	size = 6 * sizeof(uint32_t) + param->ulSaltSourceDataLen +
+	       param->ulPrfDataLen + param->ulPasswordLen;
+
+	rv = serialize_32b(obj, obj->type);
+	if (rv)
+		return rv;
+
+	rv = serialize_32b(obj, size);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->saltSource);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->ulSaltSourceDataLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pSaltSourceData,
+			      param->ulSaltSourceDataLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->iterations);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->prf);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->ulPrfDataLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_buffer(obj, param->pPrfData, param->ulPrfDataLen);
+	if (rv)
+		return rv;
+
+	rv = serialize_ck_ulong(obj, param->ulPasswordLen);
+	if (rv)
+		return rv;
+
+	return serialize_buffer(obj, param->pPassword, param->ulPasswordLen);
+}
+
 static CK_RV serialize_mecha_ecdh1_derive_param(struct serializer *obj,
 						CK_MECHANISM_PTR mecha)
 {
@@ -1161,6 +1235,9 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 
 	case CKM_AES_ECB_ENCRYPT_DATA:
 		return serialize_mecha_key_deriv_str(obj, &mecha);
+
+	case CKM_PKCS5_PBKD2:
+		return serialize_mecha_pkcs5_pbkd2(obj, &mecha);
 
 	case CKM_AES_CBC_ENCRYPT_DATA:
 		return serialize_mecha_aes_cbc_encrypt_data(obj, &mecha);
