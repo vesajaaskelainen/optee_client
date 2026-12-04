@@ -846,6 +846,9 @@ static CK_RV serialize_mecha_hkdf_derive_param(struct serializer *obj,
 	CK_RV rv = CKR_GENERAL_ERROR;
 	size_t params_size = 0;
 
+	if (!params || mecha->ulParameterLen != sizeof(*params))
+		return CKR_MECHANISM_PARAM_INVALID;
+
 	if (params->ulSaltLen > UINT32_MAX ||
 	    params->ulInfoLen > UINT32_MAX ||
 	    params->ulSaltLen >
@@ -1249,6 +1252,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 		return serialize_mecha_ecdh1_derive_param(obj, &mecha);
 
 	case CKM_HKDF_DERIVE:
+	case CKM_HKDF_DATA:
 		return serialize_mecha_hkdf_derive_param(obj, &mecha);
 
 	case CKM_RSA_PKCS_PSS:
