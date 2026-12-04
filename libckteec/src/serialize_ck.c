@@ -1184,6 +1184,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA3_512_HMAC:
 	case CKM_EC_KEY_PAIR_GEN:
 	case CKM_EC_EDWARDS_KEY_PAIR_GEN:
+	case CKM_EC_MONTGOMERY_KEY_PAIR_GEN:
 	case CKM_ECDSA:
 	case CKM_ECDSA_SHA1:
 	case CKM_ECDSA_SHA224:
