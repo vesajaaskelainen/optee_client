@@ -1106,10 +1106,11 @@ static CK_RV serialize_mecha_eddsa(struct serializer *obj,
 }
 
 /*
- * ML-DSA parameters (PKCS#11 v3.2): CK_SIGN_ADDITIONAL_CONTEXT, optional
- * for CKM_ML_DSA and CKM_HASH_ML_DSA_<hash>, or CK_HASH_SIGN_ADDITIONAL_CONTEXT
- * for CKM_HASH_ML_DSA. Serialized as hedge variant, context length, context
- * and, for CKM_HASH_ML_DSA only, the hash mechanism.
+ * ML-DSA and SLH-DSA parameters (PKCS#11 v3.2): CK_SIGN_ADDITIONAL_CONTEXT,
+ * optional for CKM_ML_DSA, CKM_SLH_DSA and CKM_HASH_<ML|SLH>_DSA_<hash>, or
+ * CK_HASH_SIGN_ADDITIONAL_CONTEXT for CKM_HASH_ML_DSA and CKM_HASH_SLH_DSA.
+ * Serialized as hedge variant, context length, context and, for
+ * CKM_HASH_ML_DSA and CKM_HASH_SLH_DSA only, the hash mechanism.
  */
 static CK_RV serialize_mecha_ml_dsa(struct serializer *obj,
 				    CK_MECHANISM_PTR mecha)
@@ -1123,7 +1124,8 @@ static CK_RV serialize_mecha_ml_dsa(struct serializer *obj,
 	CK_BYTE_PTR ctx = NULL;
 	CK_ULONG ctx_len = 0;
 	CK_RV rv = CKR_GENERAL_ERROR;
-	bool with_hash = mecha->mechanism == CKM_HASH_ML_DSA;
+	bool with_hash = mecha->mechanism == CKM_HASH_ML_DSA ||
+			 mecha->mechanism == CKM_HASH_SLH_DSA;
 
 	if (with_hash) {
 		if (!mecha->pParameter ||
@@ -1280,6 +1282,7 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_SHA384_RSA_PKCS:
 	case CKM_SHA512_RSA_PKCS:
 	case CKM_ML_DSA_KEY_PAIR_GEN:
+	case CKM_SLH_DSA_KEY_PAIR_GEN:
 	case CKM_ML_KEM_KEY_PAIR_GEN:
 	case CKM_ML_KEM:
 		/* No parameter expected, size shall be 0 */
@@ -1307,6 +1310,18 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_HASH_ML_DSA_SHA3_512:
 	case CKM_HASH_ML_DSA_SHAKE128:
 	case CKM_HASH_ML_DSA_SHAKE256:
+	case CKM_SLH_DSA:
+	case CKM_HASH_SLH_DSA:
+	case CKM_HASH_SLH_DSA_SHA224:
+	case CKM_HASH_SLH_DSA_SHA256:
+	case CKM_HASH_SLH_DSA_SHA384:
+	case CKM_HASH_SLH_DSA_SHA512:
+	case CKM_HASH_SLH_DSA_SHA3_224:
+	case CKM_HASH_SLH_DSA_SHA3_256:
+	case CKM_HASH_SLH_DSA_SHA3_384:
+	case CKM_HASH_SLH_DSA_SHA3_512:
+	case CKM_HASH_SLH_DSA_SHAKE128:
+	case CKM_HASH_SLH_DSA_SHAKE256:
 		return serialize_mecha_ml_dsa(obj, &mecha);
 
 	case CKM_AES_CBC:
