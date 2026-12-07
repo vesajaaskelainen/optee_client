@@ -194,6 +194,70 @@ out:
 }
 
 /**
+ * ck_token_get_stats - Wrap C_OpteeGetTokenStats into PKCS11_CMD_TOKEN_STATS
+ */
+CK_RV ck_token_get_stats(CK_SLOT_ID slot, CK_OPTEE_TOKEN_STATS_PTR stats)
+{
+	CK_RV rv = CKR_GENERAL_ERROR;
+	TEEC_SharedMemory *ctrl = NULL;
+	TEEC_SharedMemory *out_shm = NULL;
+	uint32_t slot_id = slot;
+	struct pkcs11_token_stats *ta_stats = NULL;
+	size_t out_size = 0;
+
+	if (!stats)
+		return CKR_ARGUMENTS_BAD;
+
+	ctrl = ckteec_alloc_shm(sizeof(slot_id), CKTEEC_SHM_INOUT);
+	if (!ctrl) {
+		rv = CKR_HOST_MEMORY;
+		goto out;
+	}
+	memcpy(ctrl->buffer, &slot_id, sizeof(slot_id));
+
+	out_shm = ckteec_alloc_shm(sizeof(*ta_stats), CKTEEC_SHM_OUT);
+	if (!out_shm) {
+		rv = CKR_HOST_MEMORY;
+		goto out;
+	}
+
+	rv = ckteec_invoke_ctrl_out(PKCS11_CMD_TOKEN_STATS, ctrl,
+				    out_shm, &out_size);
+	if (rv)
+		goto out;
+
+	ta_stats = out_shm->buffer;
+	if (out_size != out_shm->size ||
+	    ta_stats->version != PKCS11_TOKEN_STATS_VERSION) {
+		rv = CKR_DEVICE_ERROR;
+		goto out;
+	}
+
+	stats->ulTokenObjects = ta_stats->token_objects;
+	stats->ulObjects = ta_stats->objects;
+	stats->ulObjectsLoaded = ta_stats->objects_loaded;
+	stats->ulObjectsIndexed = ta_stats->objects_indexed;
+	stats->ulHeapSize = ta_stats->heap_size;
+	stats->ulHeapReserve = ta_stats->heap_reserve;
+	stats->ulMetadataSize = ta_stats->metadata_size;
+	stats->ulObjectsLeft = ta_stats->objects_left;
+	stats->ulCacheSize = ta_stats->cache_size;
+	stats->ulCacheUsed = ta_stats->cache_used;
+	stats->ulCachePeak = ta_stats->cache_peak;
+	stats->ulCacheHits = ta_stats->cache_hits;
+	stats->ulCacheLoads = ta_stats->cache_loads;
+	stats->ulCacheEvictions = ta_stats->cache_evictions;
+	stats->ulTeeKeys = ta_stats->tee_keys;
+	stats->ulTeeKeysMax = ta_stats->tee_keys_max;
+
+out:
+	ckteec_free_shm(ctrl);
+	ckteec_free_shm(out_shm);
+
+	return rv;
+}
+
+/**
  * ck_token_get_info - Wrap C_GetTokenInfo into PKCS11_CMD_TOKEN_INFO
  */
 CK_RV ck_token_get_info(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)

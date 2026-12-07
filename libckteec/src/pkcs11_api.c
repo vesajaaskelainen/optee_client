@@ -4,6 +4,7 @@
  */
 
 #include <pkcs11.h>
+#include <pkcs11_optee.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
@@ -302,6 +303,25 @@ static const CK_FUNCTION_LIST_3_2 libckteec_function_list_3_2 = {
 
 static CK_UTF8CHAR interface_name[] = "PKCS 11";
 
+static CK_RV C_OpteeGetTokenStats(CK_SLOT_ID slotID,
+				  CK_OPTEE_TOKEN_STATS_PTR pStats)
+{
+	if (!ckteec_invoke_initiated())
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+
+	return ck_token_get_stats(slotID, pStats);
+}
+
+static CK_OPTEE_FUNCTION_LIST libckteec_optee_function_list = {
+	.version = {
+		.major = CK_OPTEE_FUNCTION_LIST_VERSION_MAJOR,
+		.minor = CK_OPTEE_FUNCTION_LIST_VERSION_MINOR,
+	},
+	.C_OpteeGetTokenStats = C_OpteeGetTokenStats,
+};
+
+static CK_UTF8CHAR optee_interface_name[] = CKTEEC_VENDOR_INTERFACE_NAME;
+
 /* Most recent version first, it is the default interface */
 static CK_INTERFACE libckteec_interfaces[] = {
 	{
@@ -317,6 +337,11 @@ static CK_INTERFACE libckteec_interfaces[] = {
 	{
 		.pInterfaceName = interface_name,
 		.pFunctionList = (CK_VOID_PTR)&libckteec_function_list,
+		.flags = 0,
+	},
+	{
+		.pInterfaceName = optee_interface_name,
+		.pFunctionList = (CK_VOID_PTR)&libckteec_optee_function_list,
 		.flags = 0,
 	},
 };
@@ -1748,8 +1773,10 @@ CK_RV C_GetInterface(CK_UTF8CHAR_PTR pInterfaceName, CK_VERSION_PTR pVersion,
 		/* The function list starts with its version */
 		version = itf->pFunctionList;
 
-		if (pInterfaceName &&
-		    strcmp((char *)pInterfaceName, (char *)itf->pInterfaceName))
+		/* No name asks for the default: a "PKCS 11" interface */
+		if (strcmp(pInterfaceName ? (char *)pInterfaceName :
+					    (char *)interface_name,
+			   (char *)itf->pInterfaceName))
 			continue;
 		if (pVersion && (pVersion->major != version->major ||
 				 pVersion->minor != version->minor))

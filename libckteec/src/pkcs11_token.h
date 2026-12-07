@@ -7,6 +7,7 @@
 #define LIBCKTEEC_PKCS11_TOKEN_H
 
 #include <pkcs11.h>
+#include <pkcs11_optee.h>
 
 #include "invoke_ta.h"
 
@@ -18,6 +19,7 @@ CK_RV ck_slot_get_list(CK_BBOOL present,
 CK_RV ck_slot_get_info(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info);
 
 CK_RV ck_token_get_info(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info);
+CK_RV ck_token_get_stats(CK_SLOT_ID slot, CK_OPTEE_TOKEN_STATS_PTR stats);
 
 CK_RV ck_token_mechanism_ids(CK_SLOT_ID slot,
 			     CK_MECHANISM_TYPE_PTR mechanisms,
