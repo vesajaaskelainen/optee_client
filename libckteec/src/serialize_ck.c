@@ -1328,6 +1328,9 @@ CK_RV serialize_ck_mecha_params(struct serializer *obj,
 	case CKM_AES_CBC_PAD:
 	case CKM_AES_CTS:
 	case CKM_AES_XTS:
+	case CKM_AES_KEY_WRAP:
+	case CKM_AES_KEY_WRAP_KWP:
+	case CKM_AES_KEY_WRAP_PKCS7:
 		return serialize_mecha_aes_iv(obj, &mecha);
 
 	case CKM_AES_CTR:
