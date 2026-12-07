@@ -483,9 +483,11 @@ struct CK_MECHANISM_INFO {
 #define CKF_EC_F_P			(1U << 20)
 #define CKF_EC_F_2M			(1U << 21)
 #define CKF_EC_ECPARAMETERS		(1U << 22)
-#define CKF_EC_NAMEDCURVE		(1U << 23)
+#define CKF_EC_NAMEDCURVE		(1U << 23)	/* Deprecated */
+#define CKF_EC_OID			(1U << 23)
 #define CKF_EC_UNCOMPRESS		(1U << 24)
 #define CKF_EC_COMPRESS			(1U << 25)
+#define CKF_EC_CURVENAME		(1U << 26)
 #define CKF_ENCAPSULATE			(1U << 28) /* PKCS#11 v3.2 */
 #define CKF_DECAPSULATE			(1U << 29) /* PKCS#11 v3.2 */
 #define CKF_EXTENSION			(1U << 31)
